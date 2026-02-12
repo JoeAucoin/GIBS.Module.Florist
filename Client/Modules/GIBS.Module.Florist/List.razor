@@ -1,0 +1,91 @@
+﻿@using GIBS.Module.Florist.Services
+@using GIBS.Module.Florist.Models
+
+@namespace GIBS.Module.Florist
+@inherits ModuleBase
+@inject IFloristService FloristService
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<List> Localizer
+
+@if (_Florists == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <ActionLink Action="Add" Security="SecurityAccessLevel.Edit" Text="Add Florist" ResourceKey="Add" />
+    <br />
+    <br />
+    @if (@_Florists.Count != 0)
+    {
+        <Pager Items="@_Florists" PageSize="20">
+            <Header>
+            <th style="width: 1px;">&nbsp;</th>
+            <th style="width: 1px;">&nbsp;</th>
+            <th>@Localizer["Name"]</th>
+            <th>@Localizer["Price"]</th>
+            <th>@Localizer["Category"]</th>
+            <th>@Localizer["ThumbnailImage"]</th>
+            </Header>
+            <Row>
+                <td><ActionLink Action="Edit" Parameters="@($"id=" + context.FloristId.ToString())" ResourceKey="Edit" /></td>
+                <td><ActionDialog Header="Delete Florist" Message="Are You Sure You Wish To Delete This Florist?" Action="Delete" Security="SecurityAccessLevel.Edit" Class="btn btn-danger" OnClick="@(async () => await Delete(context))" ResourceKey="Delete" Id="@context.FloristId.ToString()" /></td>
+                <td>@context.Name</td>
+                <td>@context.Price.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-US"))</td>
+                <td>@context.Category</td>
+                <td>
+                    @if (!string.IsNullOrEmpty(context.DetailImage))
+                    {
+                        <img src="@context.DetailImage" alt="@context.Name" style="max-width: 100px; max-height: 100px;" />
+                    }
+
+                </td>
+            </Row>
+        </Pager>
+    }
+    else
+    {
+        <p>@Localizer["Message.DisplayNone"]</p>
+    }
+}
+
+@code {
+    public override string RenderMode => RenderModes.Static;
+
+    public override List<Resource> Resources => new List<Resource>()
+    {
+        new Resource { ResourceType = ResourceType.Stylesheet, Url = ModulePath() + "Module.css" },
+        new Resource { ResourceType = ResourceType.Script, Url = ModulePath() + "Module.js" }
+    };
+
+    List<Florist> _Florists;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _Florists = await FloristService.GetFloristsAsync(ModuleState.ModuleId);
+        }
+        catch (Exception ex)
+        {
+            await logger.LogError(ex, "Error Loading Florist {Error}", ex.Message);
+            AddModuleMessage(Localizer["Message.LoadError"], MessageType.Error);
+        }
+    }
+
+    private async Task Delete(Florist Florist)
+    {
+        try
+        {
+            await FloristService.DeleteFloristAsync(Florist.FloristId, ModuleState.ModuleId);
+            await logger.LogInformation("Florist Deleted {Florist}", Florist);
+            _Florists = await FloristService.GetFloristsAsync(ModuleState.ModuleId);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await logger.LogError(ex, "Error Deleting Florist {Florist} {Error}", Florist, ex.Message);
+            AddModuleMessage(Localizer["Message.DeleteError"], MessageType.Error);
+        }
+    }
+}

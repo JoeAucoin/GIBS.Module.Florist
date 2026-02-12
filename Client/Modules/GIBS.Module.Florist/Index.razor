@@ -1,0 +1,302 @@
+@using GIBS.Module.Florist.Services
+@using GIBS.Module.Florist.Models
+
+@namespace GIBS.Module.Florist
+@inherits ModuleBase
+@inject IFloristService FloristService
+@inject NavigationManager NavigationManager
+@inject IStringLocalizer<Index> Localizer
+@inject ISettingService SettingService
+
+<div>
+    <ActionLink Action="List" Security="SecurityAccessLevel.Edit" Text="Manage List" ResourceKey="List" />
+</div>
+
+@if (_Florists == null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+   
+    // --- Filter Navigation ---
+    <div class="mb-3">
+        <nav class="nav nav-pills nav-justified flex-row">
+            @foreach (var filter in new[] { "Everyday", "Anniversary", "Birthday", "Love And Romance", "Get Well", "New Baby", "Thank You", "Sympathy" })
+            {
+                var navoccasionParam = filter.Replace(" ", "").ToLower();
+                <a class="nav-link @(SelectedFilter == filter ? "active" : "")"
+                   href="@($"{NavigateUrl()}?occasion={navoccasionParam}")">
+                    @filter
+                </a>
+            }
+        </nav>
+    </div>
+    
+    // --- RecordDetails Section ---
+  
+
+    if (selectedFlorist != null)
+    {
+        <div class="card mb-4">
+            <div class="row g-0">
+                <div class="col-md-6 d-flex align-items-start justify-content-center p-2">
+                    <img src="@(string.IsNullOrWhiteSpace(selectedFlorist.DetailImage) ? ModulePath() + "/images/no-image.png" : selectedFlorist.DetailImage)"
+                         alt="@selectedFlorist.Name"
+                         class="img-fluid rounded mt-2" style="max-width: 400px; max-height: 550px;" />
+                </div>
+                <div class="col-md-6">
+                    <div class="card-body d-flex flex-column">
+                        <h4 class="card-title">@selectedFlorist.Name</h4>
+                        <div class="card-text mb-2">
+                            <div>@selectedFlorist.Description</div>
+                        </div>
+                        <div class="card-text mb-2">
+                            <strong>@Localizer["Price"]:</strong> @selectedFlorist.Price.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-US"))<br />
+                            <strong>@Localizer["Dimensions"]:</strong> @selectedFlorist.Dimensions<br />
+                            <strong>@Localizer["Code"]:</strong> @selectedFlorist.Code
+                        </div>
+                       
+                        <div class="mt-1 mb-2 text-center">
+                            <a href="javascript:history.back()" class="btn btn-outline-secondary btn-sm">Back</a>
+                            <a href="@selectedFlorist.DetailPageLink" class="btn btn-outline-secondary btn-sm">View More Details</a>
+                            <a href="@selectedFlorist.ShoppingCartLink" class="btn btn-outline-secondary btn-sm">Buy Now</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+
+        // = occasion=@occasionParam
+        @if (_Florists.Count != 0)
+        {
+            <div class="row">
+                @foreach (var florist in PagedFlorists)
+                {
+                    <div class="col-lg-6 mb-4">
+                        <div class="card h-100">
+                            <div class="row g-0">
+                                <div class="col-md-6 d-flex align-items-start justify-content-center p-2">
+                                    <a href="@($"{NavigateUrl()}?occasion={occasionParam}&id={florist.FloristId}&details={florist.Name.Replace(" ", "-")}")">
+                                        <img src="@(string.IsNullOrWhiteSpace(florist.ThumbnailImage) ? ModulePath() + "/images/no-image.png" : florist.ThumbnailImage)"
+                                             alt="@florist.Name"
+                                             class="img-fluid rounded mt-2" style="max-width: 200px; max-height: 200px;" />
+                                    </a>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card-body d-flex flex-column">
+                                        <h5 class="card-title">
+                                            <a href="@($"{NavigateUrl()}?occasion={occasionParam}&id={florist.FloristId}&details={florist.Name.Replace(" ", "-")}")">@florist.Name</a>
+                                            <ActionLink Action="Edit"
+                                                        Parameters="@($"id={florist.FloristId}")"
+                                                        Security="SecurityAccessLevel.Edit"
+                                                        Text="Edit"
+                                                        IconName="pencil"
+                                                        IconOnly
+                                                        Class="btn btn-outline-secondary btn-sm"
+                                                        ResourceKey="Edit" />
+                                        </h5>
+                                        <div class="card-text">
+                                            <strong>@Localizer["Price"]:</strong> @florist.Price.ToString("C", System.Globalization.CultureInfo.GetCultureInfo("en-US"))<br />
+                                            <strong>@Localizer["Category"]:</strong> @florist.Category
+                                        </div>
+                                        @if (!string.IsNullOrWhiteSpace(florist.Description))
+                                        {
+                                            <p class="mt-2">@(Truncate(florist.Description,130))</p>
+                                        }
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="row g-0">
+                                <div class="col-md-12 text-center">
+                                    <div class="mt-1 mb-2 text-center">
+                                        <a href="@($"{NavigateUrl()}?occasion={occasionParam}&id={florist.FloristId}&details={florist.Name.Replace(" ", "-")}")" class="btn btn-outline-secondary btn-sm">View Details</a>
+                                        <a href="@florist.ShoppingCartLink" class="btn btn-outline-secondary btn-sm">Buy Now</a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+            <nav aria-label="Florist page navigation">
+                <ul class="pagination justify-content-center">
+                    <li class="page-item @(CurrentPage == 1 ? "disabled" : "")">
+                        <button type="button" class="page-link" @onclick="() => GoToPage(CurrentPage - 1)">Previous</button>
+                    </li>
+                    @foreach (var pageNumber in PagerWindow)
+                    {
+                        <li class="page-item @(CurrentPage == pageNumber ? "active" : "")">
+                            <button type="button" class="page-link" @onclick="() => GoToPage(pageNumber)">@pageNumber</button>
+                        </li>
+                    }
+                    <li class="page-item @(CurrentPage == TotalPages ? "disabled" : "")">
+                        <button type="button" class="page-link" @onclick="() => GoToPage(CurrentPage + 1)">Next</button>
+                    </li>
+                </ul>
+            </nav>
+            <p class="text-center">Page @CurrentPage of @TotalPages (@FilteredFlorists.Count() records)</p>
+        }
+        else
+        {
+            <p>@Localizer["Message.DisplayNone"]</p>
+        }
+    }
+}
+
+@code {
+    public override string RenderMode => RenderModes.Interactive;
+
+    public override List<Resource> Resources => new List<Resource>()
+    {
+        new Resource { ResourceType = ResourceType.Stylesheet, Url = ModulePath() + "Module.css" },
+        new Resource { ResourceType = ResourceType.Script, Url = ModulePath() + "Module.js" }
+    };
+
+    List<Florist> _Florists;
+    int PageSize = 20;
+    int CurrentPage = 1;
+    private string SelectedFilter = "Everyday";
+    private string occasionParam = "everyday";
+    Florist selectedFlorist = null;
+
+    [Inject] IJSRuntime JS { get; set; }
+
+    private async Task SetPageTitle(string title)
+    {
+        if (!string.IsNullOrWhiteSpace(title))
+        {
+            await JS.InvokeVoidAsync("eval", $"document.title = '{title.Replace("'", "\\'")}'");
+        }
+    }
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _Florists = await FloristService.GetFloristsAsync(ModuleState.ModuleId);
+
+            if (PageState.QueryString.ContainsKey("id") && int.TryParse(PageState.QueryString["id"], out int recordId))
+            {
+                selectedFlorist = _Florists?.FirstOrDefault(f => f.FloristId == recordId);
+                await SetPageTitle(selectedFlorist.Name);
+               
+            }
+        }
+        catch (Exception ex)
+        {
+            await logger.LogError(ex, "Error Loading Florist {Error}", ex.Message);
+            AddModuleMessage(Localizer["Message.LoadError"], MessageType.Error);
+        }
+    }
+
+    protected override void OnParametersSet()
+    {
+        if (PageState.QueryString.ContainsKey("occasion"))
+        {
+            var occasion = PageState.QueryString["occasion"];
+            occasionParam = occasion;
+            var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+            {
+                { "everyday", "Everyday" },
+                { "birthday", "Birthday" },
+                { "anniversary", "Anniversary" },
+                { "loveandromance", "Love And Romance" },
+                { "getwell", "Get Well" },
+                { "newbaby", "New Baby" },
+                { "thankyou", "Thank You" },
+                { "sympathy", "Sympathy" }
+            };
+            if (map.TryGetValue(occasion, out var filter))
+            {
+                SelectedFilter = filter;
+                
+            }
+            else
+            {
+                SelectedFilter = "Everyday";
+            }
+        }
+        else
+        {
+            SelectedFilter = "Everyday";
+        }
+        CurrentPage = 1;
+
+    }
+
+    IEnumerable<Florist> FilteredFlorists => _Florists == null ? Enumerable.Empty<Florist>() : SelectedFilter switch
+    {
+        "Everyday" => _Florists.Where(f => f.Everyday),
+        "Birthday" => _Florists.Where(f => f.Birthday),
+        "Anniversary" => _Florists.Where(f => f.Anniversary),
+        "Love And Romance" => _Florists.Where(f => f.LoveAndRomance),
+        "Get Well" => _Florists.Where(f => f.GetWell),
+        "New Baby" => _Florists.Where(f => f.NewBaby),
+        "Thank You" => _Florists.Where(f => f.ThankYou),
+        "Sympathy" => _Florists.Where(f => f.Sympathy),
+        _ => _Florists
+    };
+
+    IEnumerable<Florist> PagedFlorists => FilteredFlorists
+        .Skip((CurrentPage - 1) * PageSize)
+        .Take(PageSize);
+
+    int TotalPages => FilteredFlorists.Count() == 0 ? 1 : (int)Math.Ceiling(FilteredFlorists.Count() / (double)PageSize);
+
+    void GoToPage(int page)
+    {
+        if (page < 1) page = 1;
+        if (page > TotalPages) page = TotalPages;
+        CurrentPage = page;
+        StateHasChanged();
+    }
+
+    private string Truncate(string value, int maxLength = 70)
+    {
+        if (string.IsNullOrEmpty(value)) return string.Empty;
+        return value.Length > maxLength
+            ? value.Substring(0, maxLength) + " . . . "
+            : value;
+    }
+
+    private async Task Delete(Florist Florist)
+    {
+        try
+        {
+            await FloristService.DeleteFloristAsync(Florist.FloristId, ModuleState.ModuleId);
+            await logger.LogInformation("Florist Deleted {Florist}", Florist);
+            _Florists = await FloristService.GetFloristsAsync(ModuleState.ModuleId);
+            StateHasChanged();
+        }
+        catch (Exception ex)
+        {
+            await logger.LogError(ex, "Error Deleting Florist {Florist} {Error}", Florist, ex.Message);
+            AddModuleMessage(Localizer["Message.DeleteError"], MessageType.Error);
+        }
+    }
+
+    private IEnumerable<int> PagerWindow
+    {
+        get
+        {
+            const int maxPagesToShow = 4;
+            if (TotalPages <= maxPagesToShow)
+                return Enumerable.Range(1, TotalPages);
+
+            int start = Math.Max(1, CurrentPage - maxPagesToShow / 2);
+            int end = start + maxPagesToShow - 1;
+
+            if (end > TotalPages)
+            {
+                end = TotalPages;
+                start = end - maxPagesToShow + 1;
+            }
+
+            return Enumerable.Range(start, end - start + 1);
+        }
+    }
+}
