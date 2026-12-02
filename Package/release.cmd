@@ -3,5 +3,6 @@ set TargetFramework=%1
 set ProjectName=%2
 
 del "*.nupkg"
-"..\..\oqtane.framework-6.1.2-Source\oqtane.package\nuget.exe" pack %ProjectName%.nuspec -Properties targetframework=%TargetFramework%;projectname=%ProjectName%
-XCOPY "*.nupkg" "..\..\oqtane.framework-6.1.2-Source\Oqtane.Server\Packages\" /Y
+"..\..\oqtane.framework\oqtane.package\nuget.exe" pack %ProjectName%.nuspec -Properties targetframework=%TargetFramework%;projectname=%ProjectName%
+if errorlevel 1 exit /b %errorlevel%
+XCOPY "*.nupkg" "..\..\oqtane.framework\Oqtane.Server\Packages\" /Y

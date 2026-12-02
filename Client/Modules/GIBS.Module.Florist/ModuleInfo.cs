@@ -9,9 +9,9 @@ namespace GIBS.Module.Florist
         {
             Name = "Florist",
             Description = "Flower Module for The Florist One API",
-            Version = "1.0.0",
+            Version = "11.0.0",
             ServerManagerType = "GIBS.Module.Florist.Manager.FloristManager, GIBS.Module.Florist.Server.Oqtane",
-            ReleaseVersions = "1.0.0",
+            ReleaseVersions = "1.0.0,11.0.0",
             Dependencies = "GIBS.Module.Florist.Shared.Oqtane",
             PackageName = "GIBS.Module.Florist" 
         };
