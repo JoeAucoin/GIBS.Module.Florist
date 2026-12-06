@@ -153,8 +153,10 @@ else
     public override List<Resource> Resources => new List<Resource>()
     {
         new Resource { ResourceType = ResourceType.Stylesheet, Url = ModulePath() + "Module.css" },
-        new Resource { ResourceType = ResourceType.Script, Url = ModulePath() + "Module.js" }
+        new Resource { ResourceType = ResourceType.Script, Url = ModulePath() + "Module.js?v=page-title-1" }
     };
+
+    private string _pageTitle;
 
     List<Florist> _Florists;
     int PageSize = 20;
@@ -163,28 +165,11 @@ else
     private string occasionParam = "everyday";
     Florist selectedFlorist = null;
 
-    [Inject] IJSRuntime JS { get; set; }
-
-    private async Task SetPageTitle(string title)
-    {
-        if (!string.IsNullOrWhiteSpace(title))
-        {
-            await JS.InvokeVoidAsync("eval", $"document.title = '{title.Replace("'", "\\'")}'");
-        }
-    }
-
     protected override async Task OnInitializedAsync()
     {
         try
         {
             _Florists = await FloristService.GetFloristsAsync(ModuleState.ModuleId);
-
-            if (PageState.QueryString.ContainsKey("id") && int.TryParse(PageState.QueryString["id"], out int recordId))
-            {
-                selectedFlorist = _Florists?.FirstOrDefault(f => f.FloristId == recordId);
-                await SetPageTitle(selectedFlorist.Name);
-               
-            }
         }
         catch (Exception ex)
         {
@@ -223,9 +208,32 @@ else
         else
         {
             SelectedFilter = "Everyday";
+            occasionParam = "everyday";
         }
         CurrentPage = 1;
 
+        selectedFlorist = PageState.QueryString.ContainsKey("id") && int.TryParse(PageState.QueryString["id"], out int recordId)
+            ? _Florists?.FirstOrDefault(f => f.FloristId == recordId)
+            : null;
+        _pageTitle = string.IsNullOrWhiteSpace(selectedFlorist?.Name) ? SelectedFilter : selectedFlorist.Name;
+        SetPageTitle(System.Net.WebUtility.HtmlEncode(_pageTitle));
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await base.OnAfterRenderAsync(firstRender);
+
+        if (string.IsNullOrWhiteSpace(_pageTitle)) return;
+
+        try
+        {
+            await JSRuntime.InvokeVoidAsync("GIBS.Florist.setPageTitle", _pageTitle);
+        }
+        catch (Exception ex)
+        {
+            await logger.LogError(ex, "Error Updating Florist Page Title {Error}", ex.Message);
+            AddModuleMessage(Localizer["Message.TitleError"], MessageType.Error);
+        }
     }
 
     IEnumerable<Florist> FilteredFlorists => _Florists == null ? Enumerable.Empty<Florist>() : SelectedFilter switch

@@ -144,4 +144,7 @@
   <data name="Message.DeleteError" xml:space="preserve">
     <value>Error Deleting Florist</value>
   </data>
+  <data name="Message.TitleError" xml:space="preserve">
+    <value>Unable to update the page title.</value>
+  </data>
 </root>
