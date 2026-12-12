@@ -8,6 +8,8 @@
 @inject IStringLocalizer<Index> Localizer
 @inject ISettingService SettingService
 
+<span hidden data-gibs-florist-page-title="@_pageTitle"></span>
+
 <div>
     <ActionLink Action="List" Security="SecurityAccessLevel.Edit" Text="Manage List" ResourceKey="List" />
 </div>
@@ -153,7 +155,7 @@ else
     public override List<Resource> Resources => new List<Resource>()
     {
         new Resource { ResourceType = ResourceType.Stylesheet, Url = ModulePath() + "Module.css" },
-        new Resource { ResourceType = ResourceType.Script, Url = ModulePath() + "Module.js?v=page-title-1" }
+        new Resource { ResourceType = ResourceType.Script, Url = ModulePath() + "Module.js?v=page-title-2" }
     };
 
     private string _pageTitle;
@@ -217,23 +219,6 @@ else
             : null;
         _pageTitle = string.IsNullOrWhiteSpace(selectedFlorist?.Name) ? SelectedFilter : selectedFlorist.Name;
         SetPageTitle(System.Net.WebUtility.HtmlEncode(_pageTitle));
-    }
-
-    protected override async Task OnAfterRenderAsync(bool firstRender)
-    {
-        await base.OnAfterRenderAsync(firstRender);
-
-        if (string.IsNullOrWhiteSpace(_pageTitle)) return;
-
-        try
-        {
-            await JSRuntime.InvokeVoidAsync("GIBS.Florist.setPageTitle", _pageTitle);
-        }
-        catch (Exception ex)
-        {
-            await logger.LogError(ex, "Error Updating Florist Page Title {Error}", ex.Message);
-            AddModuleMessage(Localizer["Message.TitleError"], MessageType.Error);
-        }
     }
 
     IEnumerable<Florist> FilteredFlorists => _Florists == null ? Enumerable.Empty<Florist>() : SelectedFilter switch
